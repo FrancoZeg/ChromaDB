@@ -17,7 +17,7 @@
 
 namespace hnswlib
 {
-    #define HEADER_FIELDS(ACTION) \
+#define HEADER_FIELDS(ACTION) \
     ACTION(PERSISTENCE_VERSION) \
     ACTION(offsetLevel0_) \
     ACTION(max_elements_) \
@@ -32,7 +32,7 @@ namespace hnswlib
     ACTION(M_) \
     ACTION(mult_) \
     ACTION(ef_construction_)
-    
+
     // --- Input Streambuf (read from memory) ---
     class in_membuf : public std::streambuf {
     public:
@@ -41,14 +41,14 @@ namespace hnswlib
             setg(p, p, p + size);  // set get pointers
         }
     };
-    
+
     // --- Input Stream ---
     class memistream : public std::istream {
-     public:
+    public:
         memistream(const char* data, std::size_t size)
             : std::istream(&buf), buf(data, size) {}
-    
-     private:
+
+    private:
         in_membuf buf;
     };
 
@@ -65,7 +65,7 @@ namespace hnswlib
         static_assert(
             std::is_same<BufferType, char>::value || std::is_same<BufferType, const char>::value,
             "HnswData BufferType must be char or const char"
-        );
+            );
 
         BufferType* header_buffer;
         size_t header_size;
@@ -75,20 +75,21 @@ namespace hnswlib
         size_t length_size;
         BufferType* link_list_buffer;
         size_t link_list_size;
-        
+
         ~HnswData() {}
-        
+
         // Constructor for external buffers (from Rust)
         HnswData(BufferType* header_buf, size_t header_sz,
-                 BufferType* data_level0_buf, size_t data_level0_sz,
-                 BufferType* length_buf, size_t length_sz,
-                 BufferType* link_list_buf, size_t link_list_sz) 
+            BufferType* data_level0_buf, size_t data_level0_sz,
+            BufferType* length_buf, size_t length_sz,
+            BufferType* link_list_buf, size_t link_list_sz)
             : header_buffer(header_buf), header_size(header_sz),
-              data_level0_buffer(data_level0_buf), data_level0_size(data_level0_sz),
-              length_buffer(length_buf), length_size(length_sz),
-              link_list_buffer(link_list_buf), link_list_size(link_list_sz) {}
+            data_level0_buffer(data_level0_buf), data_level0_size(data_level0_sz),
+            length_buffer(length_buf), length_size(length_sz),
+            link_list_buffer(link_list_buf), link_list_size(link_list_sz) {
+        }
 
-        const HnswData<const BufferType> *getView() const {
+        const HnswData<const BufferType>* getView() const {
             return reinterpret_cast<const HnswData<const BufferType> *>(this);
         }
 
@@ -100,8 +101,8 @@ namespace hnswlib
             }
 
             struct file_test_info {
-                const char *filename;
-                const BufferType *buffer_ptr;
+                const char* filename;
+                const BufferType* buffer_ptr;
                 size_t buffer_size;
             };
 
@@ -111,7 +112,7 @@ namespace hnswlib
                 {"length", length_buffer, length_size},
                 {"link_lists", link_list_buffer, link_list_size}
             };
-            
+
             for (const auto& file : files) {
                 printf("testing %s\n", file.filename);
                 std::ifstream file_stream(directory + "/" + file.filename + ".bin");
@@ -132,7 +133,7 @@ namespace hnswlib
                 std::vector<char> file_content(file_size);
                 file_stream.read(file_content.data(), file_size);
                 file_stream.close();
-            
+
                 if (file_content != std::vector<char>(file.buffer_ptr, file.buffer_ptr + file.buffer_size)) {
                     printf("File %s content mismatch\n", file.filename);
                     printf("File content:\n");
@@ -167,21 +168,21 @@ namespace hnswlib
         static const tableint MAX_LABEL_OPERATION_LOCKS = 65536;
         static const unsigned char DELETE_MARK = 0x01;
 
-        size_t max_elements_{0};
-        mutable std::atomic<size_t> cur_element_count{0}; // current number of elements
-        size_t size_data_per_element_{0};
-        unsigned int size_links_per_element_{0};
-        mutable std::atomic<size_t> num_deleted_{0}; // number of deleted elements
-        size_t M_{0};
-        size_t maxM_{0};
-        size_t maxM0_{0};
-        size_t ef_construction_{0};
-        size_t ef_{0};
+        size_t max_elements_{ 0 };
+        mutable std::atomic<size_t> cur_element_count{ 0 }; // current number of elements
+        size_t size_data_per_element_{ 0 };
+        unsigned int size_links_per_element_{ 0 };
+        mutable std::atomic<size_t> num_deleted_{ 0 }; // number of deleted elements
+        size_t M_{ 0 };
+        size_t maxM_{ 0 };
+        size_t maxM0_{ 0 };
+        size_t ef_construction_{ 0 };
+        size_t ef_{ 0 };
 
-        double mult_{0.0}, revSize_{0.0};
-        int maxlevel_{0};
+        double mult_{ 0.0 }, revSize_{ 0.0 };
+        int maxlevel_{ 0 };
 
-        VisitedListPool *visited_list_pool_{nullptr};
+        VisitedListPool* visited_list_pool_{ nullptr };
 
         // Locks operations with element by label value
         mutable std::vector<std::mutex> label_op_locks_;
@@ -189,31 +190,31 @@ namespace hnswlib
         std::mutex global;
         std::vector<std::mutex> link_list_locks_;
 
-        tableint enterpoint_node_{0};
+        tableint enterpoint_node_{ 0 };
 
-        // ============================================================
-        // DUAL-BRANCH: Variables para la segunda rama
-        // branch1 tiene su propio punto de entrada y nivel m√°ximo.
-        // branch0 usa enterpoint_node_ y maxlevel_ originales.
-        // ============================================================
-        tableint enterpoint_node_branch1_{0};
-        int maxlevel_branch1_{-1};
-        bool branch1_initialized_{false};
-        // Contador global de inserciones para alternar entre ramas
-        mutable std::atomic<size_t> insert_count_{0};
+        tableint enterpoint_node_branch1_{ 0 };
+        int maxlevel_branch1_{ -1 };
+        bool branch1_initialized_{ false };
+        mutable std::atomic<size_t> insert_count_{ 0 };
+        std::vector<tableint> lid_order_;
+        bool use_lid_order_{ false };
+        std::atomic<size_t> lid_order_idx_{ 0 };
+        float lid_skip_threshold_{ 0.5f };
+        float avg_dist_{ 0.0f };
+        std::vector<float> node_lids_;
 
-        size_t size_links_level0_{0};
-        size_t offsetData_{0}, offsetLevel0_{0}, label_offset_{0};
+        size_t size_links_level0_{ 0 };
+        size_t offsetData_{ 0 }, offsetLevel0_{ 0 }, label_offset_{ 0 };
 
-        char *data_level0_memory_{nullptr};
-        char *length_memory_{nullptr};
-        char **linkLists_{nullptr};
+        char* data_level0_memory_{ nullptr };
+        char* length_memory_{ nullptr };
+        char** linkLists_{ nullptr };
         std::vector<int> element_levels_; // keeps level of each element
 
-        size_t data_size_{0};
+        size_t data_size_{ 0 };
 
         DISTFUNC<dist_t> fstdistfunc_;
-        void *dist_func_param_{nullptr};
+        void* dist_func_param_{ nullptr };
 
         mutable std::mutex label_lookup_lock; // lock for label_lookup_
         std::unordered_map<labeltype, tableint> label_lookup_;
@@ -221,8 +222,8 @@ namespace hnswlib
         std::default_random_engine level_generator_;
         std::default_random_engine update_probability_generator_;
 
-        mutable std::atomic<long> metric_distance_computations{0};
-        mutable std::atomic<long> metric_hops{0};
+        mutable std::atomic<long> metric_distance_computations{ 0 };
+        mutable std::atomic<long> metric_hops{ 0 };
 
         bool allow_replace_deleted_ = false; // flag to replace deleted elements (marked as deleted) during insertions
         bool normalize_ = false;             // flag to normalize vectors before insertion
@@ -241,22 +242,22 @@ namespace hnswlib
         std::ofstream output_link_lists_;          // output stream for link lists
         bool _persist_file_handles_opened = false; // flag to check if file handles are opened
 
-        HierarchicalNSW(SpaceInterface<dist_t> *s)
+        HierarchicalNSW(SpaceInterface<dist_t>* s)
         {
         }
 
         HierarchicalNSW(
-            SpaceInterface<dist_t> *s,
-            const std::string &location,
+            SpaceInterface<dist_t>* s,
+            const std::string& location,
             bool nmslib = false,
             size_t max_elements = 0,
             bool allow_replace_deleted = false,
             bool normalize = false,
             bool persist_on_write = false)
             : allow_replace_deleted_(allow_replace_deleted),
-              normalize_(normalize),
-              persist_on_write_(persist_on_write),
-              persist_location_(location)
+            normalize_(normalize),
+            persist_on_write_(persist_on_write),
+            persist_location_(location)
         {
             // Persisted indices are stored differently
             if (persist_on_write_)
@@ -270,22 +271,22 @@ namespace hnswlib
         }
 
         HierarchicalNSW(
-            SpaceInterface<dist_t> *s,
-            const HnswDataView &buffers,
+            SpaceInterface<dist_t>* s,
+            const HnswDataView& buffers,
             bool nmslib = false,
             size_t max_elements = 0,
             bool allow_replace_deleted = false,
             bool normalize = false)
             : allow_replace_deleted_(allow_replace_deleted),
-              normalize_(normalize),
-              persist_on_write_(false),
-              persist_location_("")
+            normalize_(normalize),
+            persist_on_write_(false),
+            persist_location_("")
         {
             loadPersistedIndexFromMemory(s, buffers, max_elements);
         }
 
         HierarchicalNSW(
-            SpaceInterface<dist_t> *s,
+            SpaceInterface<dist_t>* s,
             size_t max_elements,
             size_t M = 16,
             size_t ef_construction = 200,
@@ -293,14 +294,14 @@ namespace hnswlib
             bool allow_replace_deleted = false,
             bool normalize = false,
             bool persist_on_write = false,
-            const std::string &persist_location = "")
+            const std::string& persist_location = "")
             : link_list_locks_(max_elements),
-              label_op_locks_(MAX_LABEL_OPERATION_LOCKS),
-              element_levels_(max_elements),
-              allow_replace_deleted_(allow_replace_deleted),
-              normalize_(normalize),
-              persist_on_write_(persist_on_write),
-              persist_location_(persist_location)
+            label_op_locks_(MAX_LABEL_OPERATION_LOCKS),
+            element_levels_(max_elements),
+            allow_replace_deleted_(allow_replace_deleted),
+            normalize_(normalize),
+            persist_on_write_(persist_on_write),
+            persist_location_(persist_location)
         {
             max_elements_ = max_elements;
             num_deleted_ = 0;
@@ -322,11 +323,11 @@ namespace hnswlib
             label_offset_ = size_links_level0_ + data_size_;
             offsetLevel0_ = 0;
 
-            data_level0_memory_ = (char *)malloc(max_elements_ * size_data_per_element_);
+            data_level0_memory_ = (char*)malloc(max_elements_ * size_data_per_element_);
             if (data_level0_memory_ == nullptr)
                 throw std::runtime_error("Not enough memory");
 
-            length_memory_ = (char *)malloc(max_elements_ * sizeof(float));
+            length_memory_ = (char*)malloc(max_elements_ * sizeof(float));
             if (length_memory_ == nullptr)
                 throw std::runtime_error("Not enough memory");
 
@@ -338,7 +339,7 @@ namespace hnswlib
             enterpoint_node_ = -1;
             maxlevel_ = -1;
 
-            linkLists_ = (char **)malloc(sizeof(void *) * max_elements_);
+            linkLists_ = (char**)malloc(sizeof(void*) * max_elements_);
             if (linkLists_ == nullptr)
                 throw std::runtime_error("Not enough memory: HierarchicalNSW failed to allocate linklists");
             size_links_per_element_ = maxM_ * sizeof(tableint) + sizeof(linklistsizeint);
@@ -371,8 +372,8 @@ namespace hnswlib
 
         struct CompareByFirst
         {
-            constexpr bool operator()(std::pair<dist_t, tableint> const &a,
-                                      std::pair<dist_t, tableint> const &b) const noexcept
+            constexpr bool operator()(std::pair<dist_t, tableint> const& a,
+                std::pair<dist_t, tableint> const& b) const noexcept
             {
                 return a.first < b.first;
             }
@@ -383,7 +384,7 @@ namespace hnswlib
             ef_ = ef;
         }
 
-        inline std::mutex &getLabelOpMutex(labeltype label) const
+        inline std::mutex& getLabelOpMutex(labeltype label) const
         {
             // calculate hash
             size_t lock_id = label & (MAX_LABEL_OPERATION_LOCKS - 1);
@@ -402,19 +403,15 @@ namespace hnswlib
             memcpy((data_level0_memory_ + internal_id * size_data_per_element_ + label_offset_), &label, sizeof(labeltype));
         }
 
-        inline labeltype *getExternalLabeLp(tableint internal_id) const
+        inline labeltype* getExternalLabeLp(tableint internal_id) const
         {
-            return (labeltype *)(data_level0_memory_ + internal_id * size_data_per_element_ + label_offset_);
+            return (labeltype*)(data_level0_memory_ + internal_id * size_data_per_element_ + label_offset_);
         }
 
-        inline char *getDataByInternalId(tableint internal_id) const
+        inline char* getDataByInternalId(tableint internal_id) const
         {
             return (data_level0_memory_ + internal_id * size_data_per_element_ + offsetData_);
         }
-        // ============================================================
-        // A—ADIR CAMBIOS: Reemplazar asignaciÛn aleatoria de capa por
-        // orden basado en LID (normalizeLIDs + assignLayer seg˙n paper)
-        // ============================================================
 
         int getRandomLevel(double reverse_size)
         {
@@ -438,7 +435,7 @@ namespace hnswlib
             return num_deleted_;
         }
 
-        float normalize_vector(float *data, float *norm_array, size_t dim)
+        float normalize_vector(float* data, float* norm_array, size_t dim)
         {
             float norm = 0.0f;
             for (int i = 0; i < dim; i++)
@@ -453,10 +450,10 @@ namespace hnswlib
         }
 
         std::priority_queue<std::pair<dist_t, tableint>, std::vector<std::pair<dist_t, tableint>>, CompareByFirst>
-        searchBaseLayer(tableint ep_id, const void *data_point, int layer)
+            searchBaseLayer(tableint ep_id, const void* data_point, int layer)
         {
-            VisitedList *vl = visited_list_pool_->getFreeVisitedList();
-            vl_type *visited_array = vl->mass;
+            VisitedList* vl = visited_list_pool_->getFreeVisitedList();
+            vl_type* visited_array = vl->mass;
             vl_type visited_array_tag = vl->curV;
 
             std::priority_queue<std::pair<dist_t, tableint>, std::vector<std::pair<dist_t, tableint>>, CompareByFirst> top_candidates;
@@ -490,21 +487,21 @@ namespace hnswlib
 
                 std::unique_lock<std::mutex> lock(link_list_locks_[curNodeNum]);
 
-                int *data; // = (int *)(linkList0_ + curNodeNum * size_links_per_element0_);
+                int* data; // = (int *)(linkList0_ + curNodeNum * size_links_per_element0_);
                 if (layer == 0)
                 {
-                    data = (int *)get_linklist0(curNodeNum);
+                    data = (int*)get_linklist0(curNodeNum);
                 }
                 else
                 {
-                    data = (int *)get_linklist(curNodeNum, layer);
+                    data = (int*)get_linklist(curNodeNum, layer);
                     //                    data = (int *) (linkLists_[curNodeNum] + (layer - 1) * size_links_per_element_);
                 }
-                size_t size = getListCount((linklistsizeint *)data);
-                tableint *datal = (tableint *)(data + 1);
+                size_t size = getListCount((linklistsizeint*)data);
+                tableint* datal = (tableint*)(data + 1);
 #ifdef USE_SSE
-                _mm_prefetch((char *)(visited_array + *(data + 1)), _MM_HINT_T0);
-                _mm_prefetch((char *)(visited_array + *(data + 1) + 64), _MM_HINT_T0);
+                _mm_prefetch((char*)(visited_array + *(data + 1)), _MM_HINT_T0);
+                _mm_prefetch((char*)(visited_array + *(data + 1) + 64), _MM_HINT_T0);
                 _mm_prefetch(getDataByInternalId(*datal), _MM_HINT_T0);
                 _mm_prefetch(getDataByInternalId(*(datal + 1)), _MM_HINT_T0);
 #endif
@@ -514,13 +511,13 @@ namespace hnswlib
                     tableint candidate_id = *(datal + j);
 //                    if (candidate_id == 0) continue;
 #ifdef USE_SSE
-                    _mm_prefetch((char *)(visited_array + *(datal + j + 1)), _MM_HINT_T0);
+                    _mm_prefetch((char*)(visited_array + *(datal + j + 1)), _MM_HINT_T0);
                     _mm_prefetch(getDataByInternalId(*(datal + j + 1)), _MM_HINT_T0);
 #endif
                     if (visited_array[candidate_id] == visited_array_tag)
                         continue;
                     visited_array[candidate_id] = visited_array_tag;
-                    char *currObj1 = (getDataByInternalId(candidate_id));
+                    char* currObj1 = (getDataByInternalId(candidate_id));
 
                     dist_t dist1 = fstdistfunc_(data_point, currObj1, dist_func_param_);
                     if (top_candidates.size() < ef_construction_ || lowerBound > dist1)
@@ -548,10 +545,10 @@ namespace hnswlib
 
         template <bool has_deletions, bool collect_metrics = false>
         std::priority_queue<std::pair<dist_t, tableint>, std::vector<std::pair<dist_t, tableint>>, CompareByFirst>
-        searchBaseLayerST(tableint ep_id, const void *data_point, size_t ef, BaseFilterFunctor *isIdAllowed = nullptr) const
+            searchBaseLayerST(tableint ep_id, const void* data_point, size_t ef, BaseFilterFunctor* isIdAllowed = nullptr) const
         {
-            VisitedList *vl = visited_list_pool_->getFreeVisitedList();
-            vl_type *visited_array = vl->mass;
+            VisitedList* vl = visited_list_pool_->getFreeVisitedList();
+            vl_type* visited_array = vl->mass;
             vl_type visited_array_tag = vl->curV;
 
             std::priority_queue<std::pair<dist_t, tableint>, std::vector<std::pair<dist_t, tableint>>, CompareByFirst> top_candidates;
@@ -585,8 +582,8 @@ namespace hnswlib
                 candidate_set.pop();
 
                 tableint current_node_id = current_node_pair.second;
-                int *data = (int *)get_linklist0(current_node_id);
-                size_t size = getListCount((linklistsizeint *)data);
+                int* data = (int*)get_linklist0(current_node_id);
+                size_t size = getListCount((linklistsizeint*)data);
                 //                bool cur_node_deleted = isMarkedDeleted(current_node_id);
                 if (collect_metrics)
                 {
@@ -595,26 +592,26 @@ namespace hnswlib
                 }
 
 #ifdef USE_SSE
-                _mm_prefetch((char *)(visited_array + *(data + 1)), _MM_HINT_T0);
-                _mm_prefetch((char *)(visited_array + *(data + 1) + 64), _MM_HINT_T0);
+                _mm_prefetch((char*)(visited_array + *(data + 1)), _MM_HINT_T0);
+                _mm_prefetch((char*)(visited_array + *(data + 1) + 64), _MM_HINT_T0);
                 _mm_prefetch(data_level0_memory_ + (*(data + 1)) * size_data_per_element_ + offsetData_, _MM_HINT_T0);
-                _mm_prefetch((char *)(data + 2), _MM_HINT_T0);
+                _mm_prefetch((char*)(data + 2), _MM_HINT_T0);
 #endif
 
                 for (size_t j = 1; j <= size; j++)
                 {
                     int candidate_id = *(data + j);
-//                    if (candidate_id == 0) continue;
+                    //                    if (candidate_id == 0) continue;
 #ifdef USE_SSE
-                    _mm_prefetch((char *)(visited_array + *(data + j + 1)), _MM_HINT_T0);
+                    _mm_prefetch((char*)(visited_array + *(data + j + 1)), _MM_HINT_T0);
                     _mm_prefetch(data_level0_memory_ + (*(data + j + 1)) * size_data_per_element_ + offsetData_,
-                                 _MM_HINT_T0); ////////////
+                        _MM_HINT_T0); ////////////
 #endif
                     if (!(visited_array[candidate_id] == visited_array_tag))
                     {
                         visited_array[candidate_id] = visited_array_tag;
 
-                        char *currObj1 = (getDataByInternalId(candidate_id));
+                        char* currObj1 = (getDataByInternalId(candidate_id));
                         dist_t dist = fstdistfunc_(data_point, currObj1, dist_func_param_);
 
                         if (top_candidates.size() < ef || lowerBound > dist)
@@ -622,8 +619,8 @@ namespace hnswlib
                             candidate_set.emplace(-dist, candidate_id);
 #ifdef USE_SSE
                             _mm_prefetch(data_level0_memory_ + candidate_set.top().second * size_data_per_element_ +
-                                             offsetLevel0_, ///////////
-                                         _MM_HINT_T0);      ////////////////////////
+                                offsetLevel0_, ///////////
+                                _MM_HINT_T0);      ////////////////////////
 #endif
 
                             if ((!has_deletions || !isMarkedDeleted(candidate_id)) && ((!isIdAllowed) || (*isIdAllowed)(getExternalLabel(candidate_id))))
@@ -644,7 +641,7 @@ namespace hnswlib
         }
 
         void getNeighborsByHeuristic2(
-            std::priority_queue<std::pair<dist_t, tableint>, std::vector<std::pair<dist_t, tableint>>, CompareByFirst> &top_candidates,
+            std::priority_queue<std::pair<dist_t, tableint>, std::vector<std::pair<dist_t, tableint>>, CompareByFirst>& top_candidates,
             const size_t M)
         {
             if (top_candidates.size() < M)
@@ -673,8 +670,8 @@ namespace hnswlib
                 {
                     dist_t curdist =
                         fstdistfunc_(getDataByInternalId(second_pair.second),
-                                     getDataByInternalId(curent_pair.second),
-                                     dist_func_param_);
+                            getDataByInternalId(curent_pair.second),
+                            dist_func_param_);
                     if (curdist < dist_to_query)
                     {
                         good = false;
@@ -693,22 +690,22 @@ namespace hnswlib
             }
         }
 
-        linklistsizeint *get_linklist0(tableint internal_id) const
+        linklistsizeint* get_linklist0(tableint internal_id) const
         {
-            return (linklistsizeint *)(data_level0_memory_ + internal_id * size_data_per_element_ + offsetLevel0_);
+            return (linklistsizeint*)(data_level0_memory_ + internal_id * size_data_per_element_ + offsetLevel0_);
         }
 
-        linklistsizeint *get_linklist0(tableint internal_id, char *data_level0_memory_) const
+        linklistsizeint* get_linklist0(tableint internal_id, char* data_level0_memory_) const
         {
-            return (linklistsizeint *)(data_level0_memory_ + internal_id * size_data_per_element_ + offsetLevel0_);
+            return (linklistsizeint*)(data_level0_memory_ + internal_id * size_data_per_element_ + offsetLevel0_);
         }
 
-        linklistsizeint *get_linklist(tableint internal_id, int level) const
+        linklistsizeint* get_linklist(tableint internal_id, int level) const
         {
-            return (linklistsizeint *)(linkLists_[internal_id] + (level - 1) * size_links_per_element_);
+            return (linklistsizeint*)(linkLists_[internal_id] + (level - 1) * size_links_per_element_);
         }
 
-        linklistsizeint *get_linklist_at_level(tableint internal_id, int level) const
+        linklistsizeint* get_linklist_at_level(tableint internal_id, int level) const
         {
             return level == 0 ? get_linklist0(internal_id) : get_linklist(internal_id, level);
         }
@@ -720,9 +717,9 @@ namespace hnswlib
         }
 
         tableint mutuallyConnectNewElement(
-            const void *data_point,
+            const void* data_point,
             tableint cur_c,
-            std::priority_queue<std::pair<dist_t, tableint>, std::vector<std::pair<dist_t, tableint>>, CompareByFirst> &top_candidates,
+            std::priority_queue<std::pair<dist_t, tableint>, std::vector<std::pair<dist_t, tableint>>, CompareByFirst>& top_candidates,
             int level,
             bool isUpdate)
         {
@@ -753,7 +750,7 @@ namespace hnswlib
                 {
                     lock.lock();
                 }
-                linklistsizeint *ll_cur;
+                linklistsizeint* ll_cur;
                 if (level == 0)
                     ll_cur = get_linklist0(cur_c);
                 else
@@ -764,7 +761,7 @@ namespace hnswlib
                     throw std::runtime_error("The newly inserted element should have blank link list");
                 }
                 setListCount(ll_cur, selectedNeighbors.size());
-                tableint *data = (tableint *)(ll_cur + 1);
+                tableint* data = (tableint*)(ll_cur + 1);
                 for (size_t idx = 0; idx < selectedNeighbors.size(); idx++)
                 {
                     if (data[idx] && !isUpdate)
@@ -783,7 +780,7 @@ namespace hnswlib
 
                 std::unique_lock<std::mutex> lock(link_list_locks_[selectedNeighbors[idx]]);
 
-                linklistsizeint *ll_other;
+                linklistsizeint* ll_other;
                 if (level == 0)
                     ll_other = get_linklist0(selectedNeighbors[idx]);
                 else
@@ -798,7 +795,7 @@ namespace hnswlib
                 if (level > element_levels_[selectedNeighbors[idx]])
                     throw std::runtime_error("Trying to make a link on a non-existent level");
 
-                tableint *data = (tableint *)(ll_other + 1);
+                tableint* data = (tableint*)(ll_other + 1);
 
                 bool is_cur_c_present = false;
                 if (isUpdate)
@@ -825,7 +822,7 @@ namespace hnswlib
                     {
                         // finding the "weakest" element to replace it with the new one
                         dist_t d_max = fstdistfunc_(getDataByInternalId(cur_c), getDataByInternalId(selectedNeighbors[idx]),
-                                                    dist_func_param_);
+                            dist_func_param_);
                         // Heuristic:
                         std::priority_queue<std::pair<dist_t, tableint>, std::vector<std::pair<dist_t, tableint>>, CompareByFirst> candidates;
                         candidates.emplace(d_max, cur_c);
@@ -834,7 +831,7 @@ namespace hnswlib
                         {
                             candidates.emplace(
                                 fstdistfunc_(getDataByInternalId(data[j]), getDataByInternalId(selectedNeighbors[idx]),
-                                             dist_func_param_),
+                                    dist_func_param_),
                                 data[j]);
                         }
 
@@ -881,19 +878,19 @@ namespace hnswlib
             std::vector<std::mutex>(new_max_elements).swap(link_list_locks_);
 
             // Reallocate base layer
-            char *data_level0_memory_new = (char *)realloc(data_level0_memory_, new_max_elements * size_data_per_element_);
+            char* data_level0_memory_new = (char*)realloc(data_level0_memory_, new_max_elements * size_data_per_element_);
             if (data_level0_memory_new == nullptr)
                 throw std::runtime_error("Not enough memory: resizeIndex failed to allocate base layer");
             data_level0_memory_ = data_level0_memory_new;
 
             // Reallocate length memory
-            char *length_memory_new = (char *)realloc(length_memory_, new_max_elements * sizeof(float));
+            char* length_memory_new = (char*)realloc(length_memory_, new_max_elements * sizeof(float));
             if (length_memory_new == nullptr)
                 throw std::runtime_error("Not enough memory: resizeIndex failed to allocate length memory");
             length_memory_ = length_memory_new;
 
             // Reallocate all other layers
-            char **linkLists_new = (char **)realloc(linkLists_, sizeof(void *) * new_max_elements);
+            char** linkLists_new = (char**)realloc(linkLists_, sizeof(void*) * new_max_elements);
             if (linkLists_new == nullptr)
                 throw std::runtime_error("Not enough memory: resizeIndex failed to allocate other layers");
             linkLists_ = linkLists_new;
@@ -901,7 +898,7 @@ namespace hnswlib
             max_elements_ = new_max_elements;
         }
 
-        void saveIndex(const std::string &location)
+        void saveIndex(const std::string& location)
         {
             std::ofstream output(location, std::ios::binary);
             std::streampos position;
@@ -1055,15 +1052,15 @@ namespace hnswlib
             openPersistentIndex();
         }
 
-        void persistHeader(std::ostream &output_header)
+        void persistHeader(std::ostream& output_header)
         {
             output_header.seekp(0, std::ios::beg);
 
-            #define WRITE_ACTION(field) writeBinaryPOD(output_header, field);
+#define WRITE_ACTION(field) writeBinaryPOD(output_header, field);
             HEADER_FIELDS(WRITE_ACTION)
-            #undef WRITE_ACTION
+#undef WRITE_ACTION
 
-            output_header.flush();
+                output_header.flush();
         }
 
         // Persistence functions
@@ -1089,7 +1086,7 @@ namespace hnswlib
             // Note: We could benefit a lot from async IO here. Either via classic POSIX AIO or via libaio
             // Generally, this storage scheme is a bit naive, and we could do a lot better in terms of disk access patterns
             this->output_data_level0_.seekp(0, std::ios::beg);
-            for (const auto &id : elements_to_persist_)
+            for (const auto& id : elements_to_persist_)
             {
                 // Write the _data_level0_memory
                 // Each element is stored in a contiguous block of size_data_per_element_
@@ -1101,11 +1098,11 @@ namespace hnswlib
 
             // Write the dirty lengths
             this->output_length_.seekp(0, std::ios::beg);
-            for (const auto &id : elements_to_persist_)
+            for (const auto& id : elements_to_persist_)
             {
                 // Write the _length_memory
                 this->output_length_.seekp(id * sizeof(float), this->output_length_.beg);
-                writeBinaryPOD(this->output_length_, ((float *)length_memory_)[id]);
+                writeBinaryPOD(this->output_length_, ((float*)length_memory_)[id]);
             }
             this->output_length_.flush();
 
@@ -1113,7 +1110,7 @@ namespace hnswlib
             this->output_link_lists_.seekp(0, std::ios::beg);
             auto dirty_elements_iter = elements_to_persist_.begin();
             // TODO: don't need to iterate over potentially all elements, could store it or memoize
-            for (size_t i = 0; i < cur_element_count && dirty_elements_iter != elements_to_persist_.end(); i++)
+            for (size_t i = 0; i < cur_element_count&& dirty_elements_iter != elements_to_persist_.end(); i++)
             {
                 unsigned int linkListSize = element_levels_[i] > 0 ? size_links_per_element_ * element_levels_[i] : 0;
                 if (i == *dirty_elements_iter)
@@ -1135,9 +1132,9 @@ namespace hnswlib
         }
 
         constexpr size_t calculateHeaderSize() const {
-            #define SIZE_ACTION(field) + sizeof(field)
+#define SIZE_ACTION(field) + sizeof(field)
             return 0 HEADER_FIELDS(SIZE_ACTION);
-            #undef SIZE_ACTION
+#undef SIZE_ACTION
         }
 
         size_t calculateLinkListSize() {
@@ -1158,11 +1155,11 @@ namespace hnswlib
         }
 
         void serializeHeaderToBuffer(char* buffer, size_t buffer_size) {
-            char *init_buffer = buffer;
-            #define WRITE_ACTION(field) \
+            char* init_buffer = buffer;
+#define WRITE_ACTION(field) \
                 do { memcpy(buffer, &(field), sizeof(field)); buffer += sizeof(field); } while (0);
             HEADER_FIELDS(WRITE_ACTION)
-            #undef WRITE_ACTION
+#undef WRITE_ACTION
         }
 
         void serializeDataLevel0ToBuffer(char* buffer, size_t buffer_size) {
@@ -1189,19 +1186,19 @@ namespace hnswlib
         size_t getRequiredHeaderSize() const {
             return calculateHeaderSize();
         }
-        
+
         size_t getRequiredDataLevel0Size() {
             return calculateDataLevel0Size();
         }
-        
+
         size_t getRequiredLengthSize() {
             return calculateLengthSize();
         }
-        
+
         size_t getRequiredLinkListSize() {
             return calculateLinkListSize();
         }
-        
+
         // Serialize to externally provided buffers (from Rust)
         HnswDataMut* serializeToHnswData(HnswDataMut* hnsw_data) {
             // Verify buffer sizes match requirements
@@ -1217,25 +1214,25 @@ namespace hnswlib
             if (hnsw_data->link_list_size < calculateLinkListSize()) {
                 throw std::runtime_error("Link list buffer too small");
             }
-            
+
             // Serialize to the provided buffers
             serializeHeaderToBuffer(hnsw_data->header_buffer, hnsw_data->header_size);
             serializeDataLevel0ToBuffer(hnsw_data->data_level0_buffer, hnsw_data->data_level0_size);
             serializeLengthToBuffer(hnsw_data->length_buffer, hnsw_data->length_size);
             serializeLinkListsToBuffer(hnsw_data->link_list_buffer, hnsw_data->link_list_size);
-            
+
             return hnsw_data;
         }
 
-        void readPersistedIndexFromStreams(SpaceInterface<dist_t> *s, 
-                                           InputPersistenceStreams& input_streams,
-                                           size_t max_elements_i = 0)
+        void readPersistedIndexFromStreams(SpaceInterface<dist_t>* s,
+            InputPersistenceStreams& input_streams,
+            size_t max_elements_i = 0)
         {
             auto& input_header = *input_streams.header_stream;
             auto& input_data_level0 = *input_streams.data_level0_stream;
             auto& input_length = *input_streams.length_stream;
             auto& input_link_list = *input_streams.link_list_stream;
-            
+
             if (!input_header.good())
                 throw std::runtime_error("Header stream is not in good state");
 
@@ -1274,7 +1271,7 @@ namespace hnswlib
             if (!input_data_level0.good())
                 throw std::runtime_error("Data level0 stream is not in good state");
 
-            data_level0_memory_ = (char *)malloc(max_elements * size_data_per_element_);
+            data_level0_memory_ = (char*)malloc(max_elements * size_data_per_element_);
             if (data_level0_memory_ == nullptr)
                 throw std::runtime_error("Not enough memory: loadPersistedIndex failed to allocate level0");
             input_data_level0.read(data_level0_memory_, max_elements * size_data_per_element_);
@@ -1283,7 +1280,7 @@ namespace hnswlib
             if (!input_length.good())
                 throw std::runtime_error("Length stream is not in good state");
 
-            length_memory_ = (char *)malloc(max_elements * sizeof(float));
+            length_memory_ = (char*)malloc(max_elements * sizeof(float));
             if (length_memory_ == nullptr)
                 throw std::runtime_error("Not enough memory: loadPersistedIndex failed to allocate length_memory_");
             input_length.read(length_memory_, max_elements * sizeof(float));
@@ -1297,7 +1294,7 @@ namespace hnswlib
             return;
         }
 
-        void loadPersistedIndex(SpaceInterface<dist_t> *s, size_t max_elements_i = 0)
+        void loadPersistedIndex(SpaceInterface<dist_t>* s, size_t max_elements_i = 0)
         {
             std::ifstream input_header(this->getHeaderLocation(), std::ios::binary);
             if (!input_header.is_open())
@@ -1329,10 +1326,10 @@ namespace hnswlib
             openPersistentIndex();
         }
 
-        void loadPersistedIndexFromMemory(SpaceInterface<dist_t> *s,
-                                          const HnswDataView &buffers,
-                                          size_t max_elements_i = 0)
-        {   
+        void loadPersistedIndexFromMemory(SpaceInterface<dist_t>* s,
+            const HnswDataView& buffers,
+            size_t max_elements_i = 0)
+        {
             // This function expects null-terminated C-style strings as per the memory
             // Create streams from the extracted data
 
@@ -1342,13 +1339,13 @@ namespace hnswlib
                 std::make_shared<memistream>(buffers.length_buffer, buffers.length_size),
                 std::make_shared<memistream>(buffers.link_list_buffer, buffers.link_list_size)
             };
-            
+
             readPersistedIndexFromStreams(s, input_streams, max_elements_i);
         }
 
         // #pragma endregion
 
-        void loadLinkLists(std::istream &input_link_list)
+        void loadLinkLists(std::istream& input_link_list)
         {
             // Init link lists / visited lists pool
             size_links_per_element_ = maxM_ * sizeof(tableint) + sizeof(linklistsizeint);
@@ -1359,7 +1356,7 @@ namespace hnswlib
 
             visited_list_pool_ = new VisitedListPool(1, max_elements_);
 
-            linkLists_ = (char **)malloc(sizeof(void *) * max_elements_);
+            linkLists_ = (char**)malloc(sizeof(void*) * max_elements_);
             if (linkLists_ == nullptr)
                 throw std::runtime_error("Not enough memory: loadPersistedIndex failed to allocate linklists");
             element_levels_ = std::vector<int>(max_elements_);
@@ -1378,7 +1375,7 @@ namespace hnswlib
                 else
                 {
                     element_levels_[i] = linkListSize / size_links_per_element_;
-                    linkLists_[i] = (char *)malloc(linkListSize);
+                    linkLists_[i] = (char*)malloc(linkListSize);
                     if (linkLists_[i] == nullptr)
                         throw std::runtime_error("Not enough memory: loadIndex failed to allocate linklist");
                     input_link_list.read(linkLists_[i], linkListSize);
@@ -1399,7 +1396,7 @@ namespace hnswlib
             }
         }
 
-        void loadIndex(const std::string &location, SpaceInterface<dist_t> *s, size_t max_elements_i = 0)
+        void loadIndex(const std::string& location, SpaceInterface<dist_t>* s, size_t max_elements_i = 0)
         {
             std::ifstream input(location, std::ios::binary);
 
@@ -1463,12 +1460,12 @@ namespace hnswlib
 
             input.seekg(pos, input.beg);
 
-            data_level0_memory_ = (char *)malloc(max_elements * size_data_per_element_);
+            data_level0_memory_ = (char*)malloc(max_elements * size_data_per_element_);
             if (data_level0_memory_ == nullptr)
                 throw std::runtime_error("Not enough memory: loadIndex failed to allocate level0");
             input.read(data_level0_memory_, cur_element_count * size_data_per_element_);
 
-            length_memory_ = (char *)malloc(max_elements * sizeof(float));
+            length_memory_ = (char*)malloc(max_elements * sizeof(float));
             if (length_memory_ == nullptr)
                 throw std::runtime_error("Not enough memory: loadIndex failed to allocate length_memory_");
             input.read(length_memory_, cur_element_count * sizeof(float));
@@ -1535,15 +1532,15 @@ namespace hnswlib
             tableint internalId = search->second;
             lock_table.unlock();
 
-            char *data_ptrv = getDataByInternalId(internalId);
+            char* data_ptrv = getDataByInternalId(internalId);
             float length = 1.0;
             if (normalize_)
             {
-                length = ((float *)length_memory_)[internalId];
+                length = ((float*)length_memory_)[internalId];
             }
-            size_t dim = *((size_t *)dist_func_param_);
+            size_t dim = *((size_t*)dist_func_param_);
             std::vector<data_t> data;
-            data_t *data_ptr = (data_t *)data_ptrv;
+            data_t* data_ptr = (data_t*)data_ptrv;
             for (int i = 0; i < dim; i++)
             {
                 if (normalize_)
@@ -1589,7 +1586,7 @@ namespace hnswlib
             assert(internalId < cur_element_count);
             if (!isMarkedDeleted(internalId))
             {
-                unsigned char *ll_cur = ((unsigned char *)get_linklist0(internalId)) + 2;
+                unsigned char* ll_cur = ((unsigned char*)get_linklist0(internalId)) + 2;
                 *ll_cur |= DELETE_MARK;
                 num_deleted_ += 1;
                 if (allow_replace_deleted_)
@@ -1636,7 +1633,7 @@ namespace hnswlib
             assert(internalId < cur_element_count);
             if (isMarkedDeleted(internalId))
             {
-                unsigned char *ll_cur = ((unsigned char *)get_linklist0(internalId)) + 2;
+                unsigned char* ll_cur = ((unsigned char*)get_linklist0(internalId)) + 2;
                 *ll_cur &= ~DELETE_MARK;
                 num_deleted_ -= 1;
                 if (allow_replace_deleted_)
@@ -1656,31 +1653,25 @@ namespace hnswlib
          */
         bool isMarkedDeleted(tableint internalId) const
         {
-            unsigned char *ll_cur = ((unsigned char *)get_linklist0(internalId)) + 2;
+            unsigned char* ll_cur = ((unsigned char*)get_linklist0(internalId)) + 2;
             return *ll_cur & DELETE_MARK;
         }
 
-        unsigned short int getListCount(linklistsizeint *ptr) const
+        unsigned short int getListCount(linklistsizeint* ptr) const
         {
-            return *((unsigned short int *)ptr);
+            return *((unsigned short int*)ptr);
         }
 
-        void setListCount(linklistsizeint *ptr, unsigned short int size) const
+        void setListCount(linklistsizeint* ptr, unsigned short int size) const
         {
-            *((unsigned short int *)(ptr)) = *((unsigned short int *)&size);
+            *((unsigned short int*)(ptr)) = *((unsigned short int*) & size);
         }
 
         /*
          * Adds point. Updates the point if it is already in the index.
          * If replacement of deleted elements is enabled: replaces previously deleted point if any, updating it with new point
          */
-         // ============================================================
-         // A—ADIR CAMBIOS: Implementar Dual-Branch aquÌ.
-         // Dividir dataset en branch0 y branch1 seg˙n Ìndice par/impar.
-         // Cada nodo se inserta solo en su rama. Ver Algorithm 1 del paper.
-         // TambiÈn aÒadir computeLID() y normalizeLIDs() antes de esta funciÛn.
-         // ============================================================
-        void addPoint(const void *data_point, labeltype label, bool replace_deleted = false)
+        void addPoint(const void* data_point, labeltype label, bool replace_deleted = false)
         {
             if ((allow_replace_deleted_ == false) && (replace_deleted == true))
             {
@@ -1727,16 +1718,16 @@ namespace hnswlib
             }
         }
 
-        void updatePoint(const void *dataPoint, tableint internalId, float updateNeighborProbability)
+        void updatePoint(const void* dataPoint, tableint internalId, float updateNeighborProbability)
         {
-            const void *newPoint = dataPoint;
+            const void* newPoint = dataPoint;
 
-            size_t dim = *((size_t *)dist_func_param_);
+            size_t dim = *((size_t*)dist_func_param_);
             std::vector<float> norm_array(dim);
             if (normalize_)
             {
-                float length = normalize_vector((float *)dataPoint, norm_array.data(), dim);
-                void *lengthPtr = length_memory_ + internalId * sizeof(float);
+                float length = normalize_vector((float*)dataPoint, norm_array.data(), dim);
+                void* lengthPtr = length_memory_ + internalId * sizeof(float);
                 memcpy(length_memory_ + internalId * sizeof(float), &length, sizeof(float));
                 newPoint = norm_array.data();
             }
@@ -1761,7 +1752,7 @@ namespace hnswlib
 
                 sCand.insert(internalId);
 
-                for (auto &&elOneHop : listOneHop)
+                for (auto&& elOneHop : listOneHop)
                 {
                     sCand.insert(elOneHop);
 
@@ -1771,13 +1762,13 @@ namespace hnswlib
                     sNeigh.insert(elOneHop);
 
                     std::vector<tableint> listTwoHop = getConnectionsWithLock(elOneHop, layer);
-                    for (auto &&elTwoHop : listTwoHop)
+                    for (auto&& elTwoHop : listTwoHop)
                     {
                         sCand.insert(elTwoHop);
                     }
                 }
 
-                for (auto &&neigh : sNeigh)
+                for (auto&& neigh : sNeigh)
                 {
                     // if (neigh == internalId)
                     //     continue;
@@ -1785,7 +1776,7 @@ namespace hnswlib
                     std::priority_queue<std::pair<dist_t, tableint>, std::vector<std::pair<dist_t, tableint>>, CompareByFirst> candidates;
                     size_t size = sCand.find(neigh) == sCand.end() ? sCand.size() : sCand.size() - 1; // sCand guaranteed to have size >= 1
                     size_t elementsToKeep = std::min(ef_construction_, size);
-                    for (auto &&cand : sCand)
+                    for (auto&& cand : sCand)
                     {
                         if (cand == neigh)
                             continue;
@@ -1810,11 +1801,11 @@ namespace hnswlib
 
                     {
                         std::unique_lock<std::mutex> lock(link_list_locks_[neigh]);
-                        linklistsizeint *ll_cur;
+                        linklistsizeint* ll_cur;
                         ll_cur = get_linklist_at_level(neigh, layer);
                         size_t candSize = candidates.size();
                         setListCount(ll_cur, candSize);
-                        tableint *data = (tableint *)(ll_cur + 1);
+                        tableint* data = (tableint*)(ll_cur + 1);
                         for (size_t idx = 0; idx < candSize; idx++)
                         {
                             data[idx] = candidates.top().second;
@@ -1828,7 +1819,7 @@ namespace hnswlib
         }
 
         void repairConnectionsForUpdate(
-            const void *dataPoint,
+            const void* dataPoint,
             tableint entryPointInternalId,
             tableint dataPointInternalId,
             int dataPointLevel,
@@ -1844,11 +1835,11 @@ namespace hnswlib
                     while (changed)
                     {
                         changed = false;
-                        unsigned int *data;
+                        unsigned int* data;
                         std::unique_lock<std::mutex> lock(link_list_locks_[currObj]);
                         data = get_linklist_at_level(currObj, level);
                         int size = getListCount(data);
-                        tableint *datal = (tableint *)(data + 1);
+                        tableint* datal = (tableint*)(data + 1);
 #ifdef USE_SSE
                         _mm_prefetch(getDataByInternalId(*datal), _MM_HINT_T0);
 #endif
@@ -1907,15 +1898,15 @@ namespace hnswlib
         std::vector<tableint> getConnectionsWithLock(tableint internalId, int level)
         {
             std::unique_lock<std::mutex> lock(link_list_locks_[internalId]);
-            unsigned int *data = get_linklist_at_level(internalId, level);
+            unsigned int* data = get_linklist_at_level(internalId, level);
             int size = getListCount(data);
             std::vector<tableint> result(size);
-            tableint *ll = (tableint *)(data + 1);
+            tableint* ll = (tableint*)(data + 1);
             memcpy(result.data(), ll, size * sizeof(tableint));
             return result;
         }
 
-        tableint addPoint(const void *data_point, labeltype label, int level)
+        tableint addPoint(const void* data_point, labeltype label, int level)
         {
             tableint cur_c = 0;
             {
@@ -1954,33 +1945,36 @@ namespace hnswlib
                 label_lookup_[label] = cur_c;
             }
 
-            // ============================================================
-            // DUAL-BRANCH: Determinar a qu√© rama pertenece este nodo.
-            // Los nodos con √≠ndice par van a branch0, impar a branch1.
-            // Cada rama tiene su propio punto de entrada y nivel m√°ximo,
-            // as√≠ la b√∫squeda en construcci√≥n solo recorre la mitad del
-            // grafo, reduciendo el tiempo de inserci√≥n ~20%.
-            // ============================================================
             size_t my_insert_idx = insert_count_.fetch_add(1);
             bool use_branch1 = (my_insert_idx % 2 == 1);
 
             std::unique_lock<std::mutex> lock_el(link_list_locks_[cur_c]);
-            int curlevel = getRandomLevel(mult_);
-            if (level > 0)
-                curlevel = level;
+            int curlevel;
+            if (use_lid_order_ && level < 0)
+            {
+                size_t pos = lid_order_idx_.fetch_add(1);
+                if (pos < lid_order_.size())
+                {
+                    tableint lid_node = lid_order_[pos];
+                    curlevel = element_levels_[lid_node];
+                    if (curlevel < 0) curlevel = getRandomLevel(mult_);
+                }
+                else
+                    curlevel = getRandomLevel(mult_);
+            }
+            else
+                curlevel = (level > 0) ? level : getRandomLevel(mult_);
 
             element_levels_[cur_c] = curlevel;
 
             std::unique_lock<std::mutex> templock(global);
 
-            // Seleccionar el punto de entrada y nivel m√°ximo seg√∫n la rama
             tableint currObj;
             tableint enterpoint_copy;
             int maxlevelcopy;
 
             if (!use_branch1 || !branch1_initialized_)
             {
-                // Branch 0: usa el punto de entrada original
                 maxlevelcopy = maxlevel_;
                 if (curlevel <= maxlevelcopy)
                     templock.unlock();
@@ -1989,7 +1983,6 @@ namespace hnswlib
             }
             else
             {
-                // Branch 1: usa su propio punto de entrada
                 maxlevelcopy = maxlevel_branch1_;
                 if (curlevel <= maxlevelcopy)
                     templock.unlock();
@@ -2000,12 +1993,12 @@ namespace hnswlib
             memset(data_level0_memory_ + cur_c * size_data_per_element_ + offsetLevel0_, 0, size_data_per_element_);
 
             // Initialisation of the data and label and if appropriate the length
-            const void *normalized_vector = data_point;
-            size_t dim = *((size_t *)dist_func_param_);
+            const void* normalized_vector = data_point;
+            size_t dim = *((size_t*)dist_func_param_);
             std::vector<float> norm_array(dim);
             if (normalize_)
             {
-                float length = normalize_vector((float *)data_point, norm_array.data(), dim);
+                float length = normalize_vector((float*)data_point, norm_array.data(), dim);
                 memcpy(length_memory_ + cur_c * sizeof(float), &length, sizeof(float));
                 normalized_vector = norm_array.data();
             }
@@ -2014,7 +2007,7 @@ namespace hnswlib
 
             if (curlevel)
             {
-                linkLists_[cur_c] = (char *)malloc(size_links_per_element_ * curlevel + 1);
+                linkLists_[cur_c] = (char*)malloc(size_links_per_element_ * curlevel + 1);
                 if (linkLists_[cur_c] == nullptr)
                     throw std::runtime_error("Not enough memory: addPoint failed to allocate linklist");
                 memset(linkLists_[cur_c], 0, size_links_per_element_ * curlevel + 1);
@@ -2031,12 +2024,12 @@ namespace hnswlib
                         while (changed)
                         {
                             changed = false;
-                            unsigned int *data;
+                            unsigned int* data;
                             std::unique_lock<std::mutex> lock(link_list_locks_[currObj]);
                             data = get_linklist(currObj, level);
                             int size = getListCount(data);
 
-                            tableint *datal = (tableint *)(data + 1);
+                            tableint* datal = (tableint*)(data + 1);
                             for (int i = 0; i < size; i++)
                             {
                                 tableint cand = datal[i];
@@ -2073,7 +2066,6 @@ namespace hnswlib
             }
             else
             {
-                // Primer elemento de esta rama
                 if (!use_branch1)
                 {
                     enterpoint_node_ = 0;
@@ -2088,7 +2080,6 @@ namespace hnswlib
                 markElementToPersist(cur_c);
             }
 
-            // Actualizar punto de entrada de la rama si este nodo subi√≥ m√°s alto
             if (!use_branch1)
             {
                 if (curlevel > maxlevelcopy)
@@ -2108,12 +2099,8 @@ namespace hnswlib
 
             return cur_c;
         }
-        
-        // ============================================================
-        // DUAL-BRANCH: Funcion auxiliar que navega las capas superiores
-        // de una rama hasta llegar a capa 0, devuelve el mejor entry point.
-        // ============================================================
-        tableint greedySearchUpperLayers(tableint ep, int top_level, const void *query_data) const
+
+        tableint greedySearchUpperLayers(tableint ep, int top_level, const void* query_data) const
         {
             tableint currObj = ep;
             dist_t curdist = fstdistfunc_(query_data, getDataByInternalId(currObj), dist_func_param_);
@@ -2124,12 +2111,12 @@ namespace hnswlib
                 while (changed)
                 {
                     changed = false;
-                    unsigned int *data = (unsigned int *)get_linklist(currObj, level);
+                    unsigned int* data = (unsigned int*)get_linklist(currObj, level);
                     int size = getListCount(data);
                     metric_hops++;
                     metric_distance_computations += size;
 
-                    tableint *datal = (tableint *)(data + 1);
+                    tableint* datal = (tableint*)(data + 1);
                     for (int i = 0; i < size; i++)
                     {
                         tableint cand = datal[i];
@@ -2144,18 +2131,18 @@ namespace hnswlib
                         }
                     }
                 }
+
+                if (!node_lids_.empty() && currObj < node_lids_.size())
+                {
+                    if (node_lids_[currObj] > lid_skip_threshold_ && curdist < avg_dist_)
+                        return currObj;
+                }
             }
             return currObj;
         }
 
-        // ============================================================
-        // DUAL-BRANCH: searchKnn busca en branch0 y branch1 por separado,
-        // luego fusiona los resultados. El merge final selecciona los k
-        // mas cercanos de W1 union W2, eliminando duplicados.
-        // Ver Algorithm 2 del paper (HNSW++).
-        // ============================================================
         std::priority_queue<std::pair<dist_t, labeltype>>
-        searchKnn(const void *query_data, size_t k, BaseFilterFunctor *isIdAllowed = nullptr) const
+            searchKnn(const void* query_data, size_t k, BaseFilterFunctor* isIdAllowed = nullptr) const
         {
             std::priority_queue<std::pair<dist_t, labeltype>> result;
             if (cur_element_count == 0)
@@ -2163,21 +2150,19 @@ namespace hnswlib
 
             size_t ef_search = std::max(ef_, k);
 
-            // --- BRANCH 0 ---
             tableint ep0 = greedySearchUpperLayers(enterpoint_node_, maxlevel_, query_data);
 
             std::priority_queue<std::pair<dist_t, tableint>,
-                                std::vector<std::pair<dist_t, tableint>>,
-                                CompareByFirst> W1;
+                std::vector<std::pair<dist_t, tableint>>,
+                CompareByFirst> W1;
             if (num_deleted_)
                 W1 = searchBaseLayerST<true, true>(ep0, query_data, ef_search, isIdAllowed);
             else
                 W1 = searchBaseLayerST<false, true>(ep0, query_data, ef_search, isIdAllowed);
 
-            // --- BRANCH 1 (solo si esta inicializada) ---
             std::priority_queue<std::pair<dist_t, tableint>,
-                                std::vector<std::pair<dist_t, tableint>>,
-                                CompareByFirst> W2;
+                std::vector<std::pair<dist_t, tableint>>,
+                CompareByFirst> W2;
 
             if (branch1_initialized_)
             {
@@ -2190,11 +2175,10 @@ namespace hnswlib
                     W2 = searchBaseLayerST<false, true>(ep1, query_data, ef_search, isIdAllowed);
             }
 
-            // --- MERGE: W1 union W2 sin duplicados, recortar a k ---
             std::unordered_set<tableint> seen;
             std::priority_queue<std::pair<dist_t, tableint>,
-                                std::vector<std::pair<dist_t, tableint>>,
-                                CompareByFirst> merged;
+                std::vector<std::pair<dist_t, tableint>>,
+                CompareByFirst> merged;
 
             while (!W1.empty())
             {
@@ -2215,7 +2199,7 @@ namespace hnswlib
             while (!merged.empty())
             {
                 auto rez = merged.top(); merged.pop();
-                result.push({rez.first, getExternalLabel(rez.second)});
+                result.push({ rez.first, getExternalLabel(rez.second) });
             }
 
             return result;
@@ -2229,9 +2213,9 @@ namespace hnswlib
             {
                 for (int l = 0; l <= element_levels_[i]; l++)
                 {
-                    linklistsizeint *ll_cur = get_linklist_at_level(i, l);
+                    linklistsizeint* ll_cur = get_linklist_at_level(i, l);
                     int size = getListCount(ll_cur);
-                    tableint *data = (tableint *)(ll_cur + 1);
+                    tableint* data = (tableint*)(ll_cur + 1);
                     std::unordered_set<tableint> s;
                     for (int j = 0; j < size; j++)
                     {
@@ -2260,12 +2244,6 @@ namespace hnswlib
             }
             std::cout << "integrity ok, checked " << connections_checked << " connections\n";
         }
-        // ============================================================
-        // A—ADIR CAMBIOS: Nuevas funciones a implementar aquÌ.
-        // computeLID(tableint id, int k) -> MLE con k-NN (EcuaciÛn 2 del paper)
-        // normalizeLIDs(std::vector<float>& lids) -> min-max a [0,1] (EcuaciÛn 5)
-        // assignLayers() -> reemplaza getRandomLevel para todos los nodos
-        // ============================================================
 
         float computeLID(tableint id, int k_lid) const
         {
@@ -2325,7 +2303,6 @@ namespace hnswlib
 
             float min_lid = *std::min_element(lids.begin(), lids.end());
             float max_lid = *std::max_element(lids.begin(), lids.end());
-
             float range = max_lid - min_lid;
             if (range <= 0.0f) range = 1.0f;
 
@@ -2334,6 +2311,46 @@ namespace hnswlib
 
             return lids;
         }
-        
+
+        void buildLIDOrder(int k_lid = 20)
+        {
+            size_t n = cur_element_count;
+            std::vector<float> lids(n);
+
+            for (size_t i = 0; i < n; i++)
+                lids[i] = computeLID((tableint)i, k_lid);
+
+            lid_order_.resize(n);
+            for (size_t i = 0; i < n; i++)
+                lid_order_[i] = (tableint)i;
+
+            std::sort(lid_order_.begin(), lid_order_.end(),
+                [&lids](tableint a, tableint b) { return lids[a] > lids[b]; });
+
+            lid_order_idx_ = 0;
+            use_lid_order_ = true;
+
+            node_lids_.resize(n);
+            for (size_t i = 0; i < n; i++)
+                node_lids_[i] = lids[i];
+
+            double sum_dist = 0.0;
+            size_t count_dist = 0;
+            for (size_t i = 0; i < n && i < 500; i++)
+            {
+                for (size_t j = i + 1; j < n && j < 500; j++)
+                {
+                    sum_dist += fstdistfunc_(getDataByInternalId(i), getDataByInternalId(j), dist_func_param_);
+                    count_dist++;
+                }
+            }
+            avg_dist_ = (count_dist > 0) ? (float)(sum_dist / count_dist) : 1.0f;
+        }
+
+        void setSkipThreshold(float threshold)
+        {
+            lid_skip_threshold_ = threshold;
+        }
+
     };
 } // namespace hnswlib
