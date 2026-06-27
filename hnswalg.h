@@ -194,14 +194,13 @@ namespace hnswlib
 
         tableint enterpoint_node_branch1_{ 0 };
         int maxlevel_branch1_{ -1 };
-        bool branch1_initialized_{ false };
-        mutable std::atomic<size_t> insert_count_{ 0 };
-        std::vector<tableint> lid_order_;
-        bool use_lid_order_{ false };
-        std::atomic<size_t> lid_order_idx_{ 0 };
-        float lid_skip_threshold_{ 0.5f };
-        float avg_dist_{ 0.0f };
-        std::vector<float> node_lids_;
+        bool inicio{ false };
+        mutable std::atomic<size_t> contador{ 0 };
+        std::vector<tableint> vectorLID;
+        bool usarLID{ false };
+        std::atomic<size_t> vectorLIDid{ 0 };
+        float promdist{ 0.0f };
+        std::vector<float> allLID;
 
         size_t size_links_level0_{ 0 };
         size_t offsetData_{ 0 }, offsetLevel0_{ 0 }, label_offset_{ 0 };
@@ -509,7 +508,7 @@ namespace hnswlib
                 for (size_t j = 0; j < size; j++)
                 {
                     tableint candidate_id = *(datal + j);
-//                    if (candidate_id == 0) continue;
+                    //                    if (candidate_id == 0) continue;
 #ifdef USE_SSE
                     _mm_prefetch((char*)(visited_array + *(datal + j + 1)), _MM_HINT_T0);
                     _mm_prefetch(getDataByInternalId(*(datal + j + 1)), _MM_HINT_T0);
@@ -1945,17 +1944,17 @@ namespace hnswlib
                 label_lookup_[label] = cur_c;
             }
 
-            size_t my_insert_idx = insert_count_.fetch_add(1);
+            size_t my_insert_idx = contador.fetch_add(1);
             bool use_branch1 = (my_insert_idx % 2 == 1);
 
             std::unique_lock<std::mutex> lock_el(link_list_locks_[cur_c]);
             int curlevel;
-            if (use_lid_order_ && level < 0)
+            if (usarLID && level < 0)
             {
-                size_t pos = lid_order_idx_.fetch_add(1);
-                if (pos < lid_order_.size())
+                size_t pos = vectorLIDid.fetch_add(1);
+                if (pos < vectorLID.size())
                 {
-                    tableint lid_node = lid_order_[pos];
+                    tableint lid_node = vectorLID[pos];
                     curlevel = element_levels_[lid_node];
                     if (curlevel < 0) curlevel = getRandomLevel(mult_);
                 }
@@ -1973,7 +1972,7 @@ namespace hnswlib
             tableint enterpoint_copy;
             int maxlevelcopy;
 
-            if (!use_branch1 || !branch1_initialized_)
+            if (!use_branch1 || !inicio)
             {
                 maxlevelcopy = maxlevel_;
                 if (curlevel <= maxlevelcopy)
@@ -2075,7 +2074,7 @@ namespace hnswlib
                 {
                     enterpoint_node_branch1_ = cur_c;
                     maxlevel_branch1_ = curlevel;
-                    branch1_initialized_ = true;
+                    inicio = true;
                 }
                 markElementToPersist(cur_c);
             }
@@ -2132,12 +2131,12 @@ namespace hnswlib
                     }
                 }
 
-                if (!node_lids_.empty() && currObj < node_lids_.size())
+                if (!allLID.empty() && currObj < allLID.size())
                 {
-                    if (node_lids_[currObj] > lid_skip_threshold_ && curdist < avg_dist_)
+                    if (allLID[currObj] > lid_skip_threshold_ && curdist < promdist)
                         return currObj;
                 }
-            }
+            }   
             return currObj;
         }
 
@@ -2164,7 +2163,7 @@ namespace hnswlib
                 std::vector<std::pair<dist_t, tableint>>,
                 CompareByFirst> W2;
 
-            if (branch1_initialized_)
+            if (inicio)
             {
                 tableint ep1 = greedySearchUpperLayers(
                     enterpoint_node_branch1_, maxlevel_branch1_, query_data);
@@ -2175,30 +2174,30 @@ namespace hnswlib
                     W2 = searchBaseLayerST<false, true>(ep1, query_data, ef_search, isIdAllowed);
             }
 
-            std::unordered_set<tableint> seen;
+            std::unordered_set<tableint> checado;
             std::priority_queue<std::pair<dist_t, tableint>,
                 std::vector<std::pair<dist_t, tableint>>,
-                CompareByFirst> merged;
+                CompareByFirst> combinado;
 
             while (!W1.empty())
             {
                 auto item = W1.top(); W1.pop();
-                if (seen.insert(item.second).second)
-                    merged.push(item);
+                if (checado.insert(item.second).second)
+                    combinado.push(item);
             }
             while (!W2.empty())
             {
                 auto item = W2.top(); W2.pop();
-                if (seen.insert(item.second).second)
-                    merged.push(item);
+                if (checado.insert(item.second).second)
+                    combinado.push(item);
             }
 
-            while (merged.size() > k)
-                merged.pop();
+            while (combinado.size() > k)
+                combinado.pop();
 
-            while (!merged.empty())
+            while (!combinado.empty())
             {
-                auto rez = merged.top(); merged.pop();
+                auto rez = combinado.top(); combinado.pop();
                 result.push({ rez.first, getExternalLabel(rez.second) });
             }
 
@@ -2245,7 +2244,7 @@ namespace hnswlib
             std::cout << "integrity ok, checked " << connections_checked << " connections\n";
         }
 
-        float computeLID(tableint id, int k_lid) const
+        float computeLID(tableint id, int k) const
         {
             const void* data_point = getDataByInternalId(id);
 
@@ -2258,7 +2257,7 @@ namespace hnswlib
                 if ((tableint)i == id) continue;
                 dist_t d = fstdistfunc_(data_point, getDataByInternalId(i), dist_func_param_);
                 candidates.emplace(d, i);
-                if ((int)candidates.size() > k_lid)
+                if ((int)candidates.size() > k)
                     candidates.pop();
             }
 
@@ -2293,64 +2292,39 @@ namespace hnswlib
             return (float)(-(1.0 / count) / sum);
         }
 
-        std::vector<float> computeAllLIDs(int k_lid = 20) const
+        void buildLIDOrder(int k = 20)
         {
             size_t n = cur_element_count;
             std::vector<float> lids(n);
 
             for (size_t i = 0; i < n; i++)
-                lids[i] = computeLID((tableint)i, k_lid);
+                lids[i] = computeLID((tableint)i, k);
 
-            float min_lid = *std::min_element(lids.begin(), lids.end());
-            float max_lid = *std::max_element(lids.begin(), lids.end());
-            float range = max_lid - min_lid;
-            if (range <= 0.0f) range = 1.0f;
-
+            vectorLID.resize(n);
             for (size_t i = 0; i < n; i++)
-                lids[i] = (lids[i] - min_lid) / range;
+                vectorLID[i] = (tableint)i;
 
-            return lids;
-        }
-
-        void buildLIDOrder(int k_lid = 20)
-        {
-            size_t n = cur_element_count;
-            std::vector<float> lids(n);
-
-            for (size_t i = 0; i < n; i++)
-                lids[i] = computeLID((tableint)i, k_lid);
-
-            lid_order_.resize(n);
-            for (size_t i = 0; i < n; i++)
-                lid_order_[i] = (tableint)i;
-
-            std::sort(lid_order_.begin(), lid_order_.end(),
+            std::sort(vectorLID.begin(), vectorLID.end(),
                 [&lids](tableint a, tableint b) { return lids[a] > lids[b]; });
 
-            lid_order_idx_ = 0;
-            use_lid_order_ = true;
+            vectorLIDid = 0;
+            usarLID = true;
 
-            node_lids_.resize(n);
+            allLID.resize(n);
             for (size_t i = 0; i < n; i++)
-                node_lids_[i] = lids[i];
+                allLID[i] = lids[i];
 
-            double sum_dist = 0.0;
-            size_t count_dist = 0;
+            double sumdist = 0.0;
+            size_t countdist = 0;
             for (size_t i = 0; i < n && i < 500; i++)
             {
                 for (size_t j = i + 1; j < n && j < 500; j++)
                 {
-                    sum_dist += fstdistfunc_(getDataByInternalId(i), getDataByInternalId(j), dist_func_param_);
-                    count_dist++;
+                    sumdist += fstdistfunc_(getDataByInternalId(i), getDataByInternalId(j), dist_func_param_);
+                    countdist++;
                 }
             }
-            avg_dist_ = (count_dist > 0) ? (float)(sum_dist / count_dist) : 1.0f;
+            promdist = (count_dist > 0) ? (float)(sum_dist / count_dist) : 1.0f;
         }
-
-        void setSkipThreshold(float threshold)
-        {
-            lid_skip_threshold_ = threshold;
-        }
-
     };
 } // namespace hnswlib
